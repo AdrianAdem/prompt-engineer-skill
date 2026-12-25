@@ -40,6 +40,12 @@ already works, a skill, a new section, a system prompt, run the same cases
 without it and report the difference. A suite that scores 80 percent says
 little if the bare model scores 78.
 
+**When the thing under test is a skill**, triggering needs its own cases. OpenAI's
+guide to skill evals names four kinds: a request that names the skill, one that
+describes the task without naming it, the same task buried in unrelated context,
+and a near miss that must not trigger it. An easy negative proves little; the near
+miss is the one that catches a description written too broadly.
+
 **Building a large set from a small one.** Hand-write 20 to 30 cases that you
 are certain about, covering every class and every edge you know. Those are the
 seed. Then generate the bulk from them: vary phrasing, length, formality,

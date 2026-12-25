@@ -21,7 +21,7 @@ lint() {  # $1 = file, $2 = optional --docs
 lint SKILL.md
 for f in commands/*.md; do [ -e "$f" ] && lint "$f"; done
 
-# Documentation about prompting: --docs, since eight checks fire on merely naming
+# Documentation about prompting: --docs, since ten checks fire on merely naming
 # a pattern. undated-model stays live in both modes and is satisfied by a date.
 for f in references/*.md; do [ -e "$f" ] && lint "$f" --docs; done
 for f in hooks/*.md evals/README.md; do [ -e "$f" ] && lint "$f" --docs; done

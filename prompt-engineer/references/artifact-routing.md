@@ -14,12 +14,21 @@ one the moment the rule is a guarantee someone else depends on, and a rule that
 holds most of the time is worse than either alternative, because it looks
 reliable.
 
-**Why a skill's description is the whole mechanism.** Selection happens on the
-description alone, before the body is ever read. It has to say what the skill
+**Why a skill's description is the whole mechanism.** In Claude, selection
+happens on the description alone, before the body is ever read. It has to say what the skill
 does *and* when to use it, in the words the user will actually type. A
 description that only describes function under-triggers, and an under-triggering
 skill is indistinguishable from a missing one: nothing errors, the work just
 gets done without it.
+
+**Where the name has to carry it instead.** Since version 0.176.0, Codex CLI
+leaves descriptions out of the initial skill list by default and shows only names
+and locations (OpenAI's skill documentation, as of December 2026). A task that
+appears only in the description no longer triggers the skill there. For a skill
+meant to run in Codex, choose a name that says what the task is, tell the user to
+call it with `$skill-name`, or have them set `omit_skill_descriptions = false`
+under `[features]` in `~/.codex/config.toml`. Write the description as carefully
+as before, since other clients still select on it.
 
 **Why a subagent's value is the context boundary.** Its own window and tool set
 are the point, not an implementation detail. A reviewer that inherits your

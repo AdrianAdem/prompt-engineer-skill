@@ -23,7 +23,9 @@ Role, instructions, constraints, and examples belong in the system prompt.
 Variable input belongs in the user turn. This also makes the static portion
 cacheable. Caching follows the hierarchy tools, then system, then messages, and a
 change at any level invalidates that level and everything after it. So order
-everything stable first and everything per-request last.
+everything stable first and everything per-request last. On OpenAI models from
+GPT-6.2 on, "stable first" rules out the top-level `instructions` field; see the
+OpenAI section below.
 
 ## Untrusted input [universal, tag form anthropic]
 
@@ -99,8 +101,9 @@ the shape of the advice transfers, the numbers do not.
 
 Strict tool use constrains the *shape* of a call, not *whether* it happens.
 Forcing the call with `tool_choice` set to `any` or to a named tool returns a
-400 on Claude Sonnet 5.5 per Anthropic's documentation, and OpenRouter's
-migration guide reports the same for Opus 5.5 (both as of October 2026). Haiku
+400 on Claude Fable 5.1 and 5.2, Opus 5.6, and Sonnet 5.5 and 5.6 per
+Anthropic's documentation (as of December 2026), and OpenRouter's migration
+guide reports the same for Opus 5.5. Haiku
 5.5 is the exception: its guide offers forcing the call as one fix when the
 model skips a tool it needs while JSON output is requested and thinking is off.
 Where forcing is rejected, keep `tool_choice` at `auto`, set `strict: true`
@@ -120,6 +123,13 @@ they constrain the response itself and need no call to happen at all.
   never define two enum values differing only in capitalisation.
 - The grammar constrains the final response only, not tool calls or thinking
   blocks, so the model still reasons freely.
+- Handle the stop reason `schema_enforcement_failed`. On Claude models later
+  than the 5.5 generation a structured response can, rarely, stop with output
+  that does not match the schema. Discard it and retry a limited number of
+  times; use the JSON only when the stop reason is `end_turn`.
+- Opus 5.6 and Sonnet 5.6 reject most nonstandard schema keywords. Replace
+  `nullable` with `anyOf` listing the schema and `{"type": "null"}`. Asking for
+  `null` in the prompt is not enough if the schema does not allow it.
 - Changing the output format invalidates the prompt cache for that thread, and
   JSON outputs are incompatible with citations.
 
@@ -136,29 +146,41 @@ describing the format in prose.
 
 ## Effort and thinking parameters [anthropic]
 
-Pinning the effort setting needs the parameter. On Claude, as of October 2026,
+Pinning the effort setting needs the parameter. On Claude, as of December 2026,
 it is `output_config: {"effort": "<level>"}`, with the levels `low`, `medium`,
-`high`, `xhigh` and `max`. Defaults are not uniform: `medium` on Opus 5.5 and
-Haiku 5.5, `high` on the other current models. A request that omits the field
-therefore runs Opus 5.5 one level below where Opus 5 ran, which is exactly the
-silent change a pinned setting prevents.
+`high`, `xhigh` and `max`. Defaults are not uniform, and they move: Sonnet 5.6
+defaults to `medium` where Sonnet 5.5 defaulted to `high`, so a request that
+omits the field silently drops a level on migration. A pinned setting prevents
+that.
 
-Thinking is a separate switch, and on current models it is partly locked. Opus
-5.5 rejects `thinking: {"type": "disabled"}` at every effort level. On Sonnet
-5.5 the lowest setting is `{"type": "between_tools"}`, which skips the up-front
-pass, is accepted only at `high` or below, and without tools answers with no
-thinking at all, so reasoning tasks belong on adaptive thinking. Haiku 5.5 can
-still switch thinking off, at `high` or below. On Opus 5, Opus 5.5, Sonnet 5,
-Sonnet 5.5 and Haiku 5.5 thinking is on when the field is omitted, so read
-content blocks by type, never by position. Effort is the dial that moves the
-amount of thinking; system-prompt lines asking for less of it do not. At `xhigh`
-in multi-turn chats, Haiku 5.5 sometimes puts its whole answer in the thinking
-and returns no visible text, so check for empty replies.
+| Model | Default effort | Lowest thinking the API accepts |
+|---|---|---|
+| Fable 5.2 | `high` | adaptive at `low`; switching off returns a 400 |
+| Opus 5.6 | `medium` | adaptive at `low`; `disabled` and `between_tools` return a 400 |
+| Sonnet 5.6 | `medium` | adaptive at `low`; `disabled` and `between_tools` return a 400 |
+| Opus 5.5 | `medium` | adaptive at `low`; `disabled` returns a 400 |
+| Sonnet 5.5 | `high` | `{"type": "between_tools"}`, only at `high` or below |
+| Haiku 5.5 | `medium` | `{"type": "disabled"}`, only at `high` or below |
+
+On Sonnet 5.5, `between_tools` skips the up-front pass and without tools answers
+with no thinking at all, so reasoning tasks belong on adaptive thinking. Moving
+such a setup to Sonnet 5.6 means `low` effort plus a larger `max_tokens`, and it
+can still answer more slowly than before. Anthropic names Sonnet 5.5 and Haiku
+5.5 as the better fit when live-chat latency decides.
+
+Thinking is on when the field is omitted on all of these, so read content blocks
+by type, never by position. Effort is the first dial for the amount of thinking;
+what a prompt line adds depends on the model, see `tested-lines.md`. Levels are
+not comparable across versions: Anthropic says Opus 5.6 does not think the same
+amount at a level as Opus 5.5 did, so sweep again, `low` included. At `xhigh` in
+multi-turn chats, Haiku 5.5 sometimes puts its whole answer in the thinking and
+returns no visible text, and Sonnet 5.6 at `max` can spend all of `max_tokens`
+on thinking, so check for empty replies.
 
 `max_tokens` covers thinking plus the answer, so size it for both; Anthropic
 suggests 128,000 with streaming for agentic coding. Changing the top-level
-effort between requests invalidates the prompt cache, and the 5.5 models offer
-a per-message effort change, in beta, that keeps it.
+effort between requests invalidates the prompt cache, and current
+models offer a per-message effort change, in beta, that keeps it.
 
 ## Prefill is gone [anthropic]
 
@@ -169,7 +191,7 @@ elsewhere; the migrations below are better practice regardless. Migrations for t
 people used it for:
 
 - Forcing a format: structured outputs, a strict tool schema under
-  `tool_choice: auto` (forcing the call itself is rejected on Sonnet 5.5), or
+  `tool_choice: auto` (forcing the call itself is rejected on most current models), or
   simply instructing the format, which newer models match reliably, with
   retries.
 - Killing preambles: "Respond directly without preamble", or wrap the answer in
@@ -183,15 +205,17 @@ Prefilling extended thinking was never allowed and still is not.
 
 ## Conversation history is append-only [anthropic]
 
-On Claude Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5, a thinking block is
-tied to everything before it, per Anthropic's documentation as of October 2026.
-A request that replays such a block after the system prompt, the tool list, or
-an earlier message was edited returns a 400, or drops the block if you opt in
-to that (`thinking.block_binding.prefix_mismatch_behavior: "drop_block"`,
-beta). The Fable 5.1 guide says the check is enforced for accounts created on
-or after 31 August 2026 and recommends the pattern for every account.
-Harnesses that rewrite their system prompt between turns, or that trim old
-messages in place, break here first.
+On current Claude models, from Fable 5.1 and the 5.5 generation on, a thinking
+block is tied to everything before it, per Anthropic's documentation as of
+December 2026. A request that replays such a block after the system prompt, the
+tool list, or an earlier message was edited fails the prefix check. On Fable
+5.2, Opus 5.6 and Sonnet 5.6 that is a 400 by default, and on Fable 5.2 a
+changing MCP tool list counts as an edit. The stopgap is to opt in to dropping
+the blocks (`thinking.block_binding.prefix_mismatch_behavior: "drop_block"`,
+beta), which makes the model think again and spend more output tokens. On Fable
+5.1 the check depends on when the account was created. Harnesses that rewrite
+their system prompt between turns, or that trim old messages in place, break
+here first. It also means a prompt fix ships in new conversations only.
 
 Keep history append-only. Send per-turn reminders as turn-scoped system
 messages (`clear_at: "next_user_message"`, beta), which the API clears without
@@ -217,18 +241,29 @@ and report refusals separately. The same applies to `stop_reason: "max_tokens"`:
 on models where thinking always runs, `max_tokens` covers thinking plus the
 answer, so a budget sized for the answer alone truncates it.
 
+The newer models refuse more: Fable 5.2, Opus 5.6 and Sonnet 5.6 run classifiers
+their predecessors did not all have, including one for research on breaking
+cryptography. After a model change, compare refusal rates by category before
+blaming the prompt.
+
 ## Lines that now hurt on current Claude models [anthropic]
 
 Each of these helped an earlier model, and each appears in Anthropic's prompting
-guidance as of October 2026, measured on the models named. In migrate mode,
+guidance as of December 2026, measured on the models named. In migrate mode,
 check for them before anything else: they are the cheapest regressions to fix.
 A line measured on one model is a lead on another, not a finding.
 
 | Line in the old prompt | Measured on | What it does now | Instead |
 |---|---|---|---|
-| "Write out your reasoning before answering", added because thinking used to be off | Fable 5 and 5.1, Opus 5 and 5.5, Sonnet 5.5 | Declined as reasoning extraction | Adjust the effort setting; read summarised thinking blocks if you need the reasoning |
+| "Write out your reasoning before answering", added because thinking used to be off | Fable 5 and later, Opus 5 and later, Sonnet 5.5 and 5.6 | Declined as reasoning extraction | Adjust the effort setting; read summarised thinking blocks if you need the reasoning |
 | "Think carefully" boilerplate in a chat system prompt | Opus 5.5 | Adds latency, no measured gain | Delete it |
 | "Don't think" or "don't overthink" as a rule | Opus 5.5, Sonnet 5.5, Haiku 5.5 | Does not reliably cut thinking, and can leak internal tags into the output | Lower the effort setting |
+| "Answer directly without deliberating" | Fable 5.2 | No longer stops thinking at `medium` and above, though it worked on Fable 5.1 | Lower the effort setting |
+| "Never delete files" and other absolute rules, "stop at the first error" | Fable 5.2 | Taken as absolute; the agent holds routine work or asks for approval it does not need | State the scope: "ask for approval before deleting files" |
+| Hard style limits such as "20 words or fewer per sentence", or dropping grammar for brevity | Fable 5.2, Opus 5.6 | Choppy, hard-to-read prose | Remove them |
+| A block of anti-formatting rules carried over | Sonnet 5.6 | Followed so closely that lists almost disappear | Check the output still has the formatting you want |
+| A large token budget shown in the prompt | Fable 5.2 | Raises spend with no gain in performance | Remove it |
+| Standing instructions to delegate to subagents | Fable 5.2 | Can start more subagents than the task needs | Say what delegation costs and when it pays |
 | "Only use tools when strictly necessary", "minimise tool calls" | Sonnet 5.5 | The model answers from stale training data | Tell it to check specifics that may have changed, even when it feels sure |
 | "Hold all findings for the final response", "keep progress notes brief" | Sonnet 5.5, Fable 5.1 | Works against the progress updates these models write between tool calls | Name the points where you want an update |
 | A block of anti-formatting rules ("no bullets, no bold") | Fable 5.1 | Suppresses structure the content needs, since the model already formats less | Say when formatting helps |
@@ -242,45 +277,82 @@ A line measured on one model is a lead on another, not a finding.
 
 ## Current OpenAI models [openai]
 
-From OpenAI's guide for GPT-6 Astra and GPT-6.1 Sol, as of October 2026:
+As of December 2026 the newest Astra is GPT-6.3 and the newest Sol is still
+GPT-6.2. From OpenAI's guide for GPT-6.3 Astra:
 
-- Neither supports reasoning effort `none`, and 6.1 Sol does not support
-  `minimal` either. A request migrated from `minimal` starts at `low`, and the
-  sweep goes up from there.
-- When reasoning effort is not `none`, remove `temperature`, `top_p` and
-  `top_logprobs`, and on Chat Completions `logprobs` too. The guide says to
-  remove them without saying what happens otherwise, so treat a leftover as a
-  bug.
-- Tool calling on both requires the Responses API; Chat Completions serves only
-  requests without tools.
+- Migrating from GPT-6.2 Astra, most settings, tools and the reasoning effort can
+  stay the same, so the 6.2 points below still apply unless a test says
+  otherwise. Effort runs from `low` to `max` in the Responses API, with `medium`
+  as the default.
+- Pro mode and Ultrafast are not supported. Remove `mode` from `reasoning`, and
+  change an `ultrafast` service tier to `fast` or omit it. In the Agents API,
+  change the tier in the same request as the model, or the update fails.
+- Start with the existing prompt. Then remove broad instructions about
+  formatting, coding style and frontend design one at a time, comparing on the
+  same tasks, and keep the ones the application depends on.
+- For unsupervised work, define how the result is verified and leave the approach
+  open. If a blocker affects one part, the model should finish the rest and say
+  what is missing, and ask before substituting a different result.
+- Say how often to report and what. OpenAI's sample asks for a brief update
+  roughly every 60 seconds.
+- Give it room to disagree: judge user feedback on its merits, defend sound
+  reasoning, and correct specific mistakes.
+
+From the guide for GPT-6.2 Astra and GPT-6.2 Sol:
+
+- From GPT-6.2 on, the Responses API appends top-level `instructions` *after*
+  `input`. Put reusable, cacheable rules in a `developer` message as the first
+  item of `input`, and keep `instructions` for guidance that belongs to one
+  request.
+- Keep the conversation prefix unchanged. The API drops saved reasoning after a
+  mid-conversation edit and after certain model changes, which costs quality and
+  tokens. This is the counterpart of Claude's append-only rule, but nothing
+  returns an error.
+- Reasoning effort starts at `medium`; `none` and `minimal` become `low`.
+- Remove `temperature`, `top_p` and `top_logprobs`, and on Chat Completions
+  `logprobs` too. The guide says to remove them without saying what happens
+  otherwise, so treat a leftover as a bug.
+- Tool calling requires the Responses API; Chat Completions serves only requests
+  without tools.
 - A mid-conversation effort change is a `configuration_update` input item. Keep
-  the request-level `reasoning.effort` unchanged so the cached prefix survives.
-  Coming from GPT-5.5 or earlier, `prompt_cache_retention` becomes
-  `prompt_cache_options.ttl`.
-- Astra is more sensitive to instructions in skill files and `AGENTS.md`, and
-  OpenAI suggests stating that the user's instructions take precedence over a
-  skill's when the two conflict. That includes this skill when it runs there.
-- Astra leans toward lists, tables and Markdown, and toward broader tests than a
-  small change needs. State the register and the test scope in the prompt
-  instead of relying on its defaults.
-- Astra asks clarifying questions where earlier models assumed. OpenAI's
-  suggested fix matches the checkpoint policy in `agentic-prompts.md`: do the
-  authorised work first so that approval is the last step, and have the model
-  name the skill and quote the instruction whenever a skill makes it pause.
-- In its guide for GPT-5.6, OpenAI reports that leaner system prompts scored
-  roughly 10 to 15 percent higher on internal coding-agent evals while using 41
-  to 66 percent fewer tokens: state each instruction once, expose only the
-  tools the task needs, and remove one group of instructions at a time with a
-  rerun after each. Repeated approval lines ("ask first", "wait for approval")
-  can cause approval requests for safe actions. Default length there is set with
-  `text.verbosity`, leaving the prompt to state only task-specific length.
+  the request-level settings unchanged. Coming from GPT-5.5 or earlier,
+  `prompt_cache_retention` becomes `prompt_cache_options.ttl`, set to `"30m"`.
+- GPT-6.2 Astra writes concisely and directly by default. Revisit "be concise" lines
+  written for earlier models.
+- On unclear tasks Astra may propose a step and wait. For longer work, tell it to
+  make reasonable, reversible assumptions, state them and carry on, and to stop
+  only for a real scope change, a blocker, a decision that is the user's, or an
+  irreversible action. That is the checkpoint policy in `agentic-prompts.md`.
+- For coding, describe the project's conventions, and say when tests are wanted.
+  OpenAI's sample prompt skips new tests unless they are requested, required by
+  the repo, or needed to catch a specific regression.
+
+From older OpenAI material, for GPT-6 Astra and GPT-5.6, not repeated in the 6.2
+and 6.3 guides, so test before relying on it:
+
+- GPT-6 Astra is more sensitive to instructions in skill files and `AGENTS.md`.
+  State that the user's instructions take precedence over a skill's when the two
+  conflict. That includes this skill when it runs there.
+- For GPT-6 Astra, OpenAI suggests dropping step-by-step detail from skills,
+  lines that tell it to run tests, which it does unprompted, and strong "ask
+  first" wording. Detail written for a smaller model can over-constrain it.
+- When a skill makes the model pause, have it name the skill and quote the
+  instruction.
+- For GPT-5.6, OpenAI reports that leaner system prompts scored roughly 10 to 15
+  percent higher on internal coding-agent evals while using 41 to 66 percent
+  fewer tokens: state each instruction once, expose only the tools the task
+  needs, and remove one group of instructions at a time with a rerun after each.
+  Repeated approval lines ("ask first", "wait for approval") can cause approval
+  requests for safe actions. Default length there is set with `text.verbosity`,
+  leaving the prompt to state only task-specific length.
 
 ## Current Google models [google]
 
 From Google's prompt design strategies for Gemini, updated 13 October 2026:
 
 - Gemini 4 and Gemini 3.6 and later ignore custom `temperature`, `top_p` and
-  `top_k`; remove them. On earlier Gemini 3 models keep them at their defaults,
+  `top_k`, and Google announces a 400 for a future release; remove them. On
+  earlier Gemini 3 models keep them at their defaults,
   because changing them degrades reasoning.
 - Gemini 2.5 and 3 think internally, so asking the model to lay out its
   reasoning steps in the response is generally unnecessary, as for any Class 1
@@ -294,6 +366,11 @@ From Google's prompt design strategies for Gemini, updated 13 October 2026:
   warns that too many make the model overfit. That is a stronger default than
   `examples.md` takes; test it on the target rather than settling it by
   argument.
+
+From Google's model guides, as of December 2026: thinking defaults differ inside
+the Gemini 4 line, `MEDIUM` on Argon and `HIGH` on Neon, so pin the level. On
+Argon, thinking and the answer share `max_output_tokens`; Google says to raise it
+to at least 32,768 when migrating.
 
 ## Testing note [universal]
 

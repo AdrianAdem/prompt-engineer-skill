@@ -10,6 +10,9 @@ policy:
   # Implicit invocation stays on. The failure this skill is built around is a
   # user who does not think of their task as a prompting task, so requiring an
   # explicit $mention would mean it never fires when it is most needed.
+  # Codex CLI 0.176.0 and later shows the model only the skill's name unless
+  # omit_skill_descriptions is false, so there $prompt-engineer is the
+  # dependable route.
   allow_implicit_invocation: true
 
 dependencies:
