@@ -306,7 +306,7 @@ For a platform with no skill mechanism, flatten it into one system prompt:
     python scripts/build_system_prompt.py --provider openai -o system-prompt.md
     python scripts/build_system_prompt.py --core -o system-prompt.md
 
-The full build is roughly 21,100 tokens and the core alone roughly 4,500,
+The full build is roughly 21,600 tokens and the core alone roughly 4,500,
 estimated for the current tree; both grow as the skill does, so regenerate rather
 than trusting these numbers. The `--provider` flag drops reference *sections*
 tagged for a different vendor. It does not rewrite `SKILL.md`, which carries no

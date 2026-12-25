@@ -277,7 +277,28 @@ A line measured on one model is a lead on another, not a finding.
 
 ## Current OpenAI models [openai]
 
-From OpenAI's guide for GPT-6.2 Astra and GPT-6.2 Sol, as of December 2026:
+As of December 2026 the newest Astra is GPT-6.3 and the newest Sol is still
+GPT-6.2. From OpenAI's guide for GPT-6.3 Astra:
+
+- Migrating from GPT-6.2 Astra, most settings, tools and the reasoning effort can
+  stay the same, so the 6.2 points below still apply unless a test says
+  otherwise. Effort runs from `low` to `max` in the Responses API, with `medium`
+  as the default.
+- Pro mode and Ultrafast are not supported. Remove `mode` from `reasoning`, and
+  change an `ultrafast` service tier to `fast` or omit it. In the Agents API,
+  change the tier in the same request as the model, or the update fails.
+- Start with the existing prompt. Then remove broad instructions about
+  formatting, coding style and frontend design one at a time, comparing on the
+  same tasks, and keep the ones the application depends on.
+- For unsupervised work, define how the result is verified and leave the approach
+  open. If a blocker affects one part, the model should finish the rest and say
+  what is missing, and ask before substituting a different result.
+- Say how often to report and what. OpenAI's sample asks for a brief update
+  roughly every 60 seconds.
+- Give it room to disagree: judge user feedback on its merits, defend sound
+  reasoning, and correct specific mistakes.
+
+From the guide for GPT-6.2 Astra and GPT-6.2 Sol:
 
 - From GPT-6.2 on, the Responses API appends top-level `instructions` *after*
   `input`. Put reusable, cacheable rules in a `developer` message as the first
@@ -296,7 +317,7 @@ From OpenAI's guide for GPT-6.2 Astra and GPT-6.2 Sol, as of December 2026:
 - A mid-conversation effort change is a `configuration_update` input item. Keep
   the request-level settings unchanged. Coming from GPT-5.5 or earlier,
   `prompt_cache_retention` becomes `prompt_cache_options.ttl`, set to `"30m"`.
-- Astra now writes concisely and directly by default. Revisit "be concise" lines
+- GPT-6.2 Astra writes concisely and directly by default. Revisit "be concise" lines
   written for earlier models.
 - On unclear tasks Astra may propose a step and wait. For longer work, tell it to
   make reasonable, reversible assumptions, state them and carry on, and to stop
@@ -306,12 +327,15 @@ From OpenAI's guide for GPT-6.2 Astra and GPT-6.2 Sol, as of December 2026:
   OpenAI's sample prompt skips new tests unless they are requested, required by
   the repo, or needed to catch a specific regression.
 
-From the earlier guides, for GPT-6 Astra and GPT-5.6, not repeated in the 6.2
-guide, so test before relying on them:
+From older OpenAI material, for GPT-6 Astra and GPT-5.6, not repeated in the 6.2
+and 6.3 guides, so test before relying on it:
 
 - GPT-6 Astra is more sensitive to instructions in skill files and `AGENTS.md`.
   State that the user's instructions take precedence over a skill's when the two
   conflict. That includes this skill when it runs there.
+- For GPT-6 Astra, OpenAI suggests dropping step-by-step detail from skills,
+  lines that tell it to run tests, which it does unprompted, and strong "ask
+  first" wording. Detail written for a smaller model can over-constrain it.
 - When a skill makes the model pause, have it name the skill and quote the
   instruction.
 - For GPT-5.6, OpenAI reports that leaner system prompts scored roughly 10 to 15
