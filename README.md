@@ -8,7 +8,7 @@
 
 <br>
 
-<a href="#install"><img src="https://img.shields.io/badge/Agent%20skill-Claude%20Code-548BEE?style=for-the-badge&logo=anthropic&logoColor=white" alt="Agent skill: Claude Code"/></a> <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-548BEE?style=for-the-badge" alt="License: MIT"/></a> <a href="#running-the-evals"><img src="https://img.shields.io/badge/Includes-Linter%20%2B%20evals-548BEE?style=for-the-badge" alt="Includes: Linter + evals"/></a> <a href="https://github.com/AdrianAdem/prompt-engineer-skill"><img src="https://img.shields.io/badge/Source-GitHub-737C88?style=for-the-badge&logo=github&logoColor=white" alt="Source: GitHub"/></a>
+<a href="#install"><img src="https://img.shields.io/badge/Agent%20skill-Claude%20Code-3D63DD?style=for-the-badge&logo=anthropic&logoColor=white" alt="Agent skill: Claude Code"/></a> <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F8A55?style=for-the-badge" alt="License: MIT"/></a> <a href="#running-the-evals"><img src="https://img.shields.io/badge/Includes-Linter%20%2B%20evals-B86500?style=for-the-badge" alt="Includes: Linter + evals"/></a> <a href="https://github.com/AdrianAdem/prompt-engineer-skill"><img src="https://img.shields.io/badge/Source-GitHub-E2321B?style=for-the-badge&logo=github&logoColor=white" alt="Source: GitHub"/></a>
 
 <br><br>
 
