@@ -10,7 +10,8 @@ per check. This is the format `claude plugin eval` reads, and
 should*. It loads the skill the way a session does, runs every case with the
 skill and again without it, and reports the difference. The `tool_used`
 graders check triggering: cases 07 and 08 must not load the skill, the rest
-must. Run it from the repository root, after piloting:
+must. Case 09 names the skill outright and case 10 buries the task in unrelated
+context, so a change to the name or description shows up in one or the other. Run it from the repository root, after piloting:
 
     claude plugin eval prompt-engineer --runs 1 --no-publish --model sonnet --judge-model opus
     claude plugin eval prompt-engineer --no-publish --model sonnet --judge-model opus

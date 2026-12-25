@@ -132,6 +132,13 @@ do not think of your task as a prompting task at all.
 
 The second command is how you get updates there; nothing updates on its own.
 
+Codex CLI 0.176.0 and later shows the model only a skill's name by default, not
+its description, so the skill may not start by itself there. Call it with
+`$prompt-engineer`, or restore the descriptions in `~/.codex/config.toml`:
+
+    [features]
+    omit_skill_descriptions = false
+
 **By hand**, into `~/.claude/skills/` for Claude Code or `~/.agents/skills/`
 for Codex: `cp -r prompt-engineer <that directory>`. A copy never updates, so
 prefer one of the routes above, or symlink a clone and `git pull`.
@@ -149,6 +156,7 @@ prefer one of the routes above, or symlink a clone and `git pull`.
     │   ├── artifact-routing.md         prompt vs hook vs skill vs subagent
     │   ├── model-classes.md            capability signatures and effort settings
     │   ├── delivery-mechanics.md       turn placement, structured output, caching
+    │   ├── tested-lines.md             vendor-measured lines for current Claude models
     │   ├── agentic-prompts.md          phased builds and multi-window work
     │   ├── examples.md                 coverage, ordering, when examples hurt
     │   ├── self-and-subagents.md       using it on your own work, briefing agents
@@ -164,7 +172,7 @@ prefer one of the routes above, or symlink a clone and `git pull`.
     ├── commands/prompt.md              slash command
     ├── agents/openai.yaml              display name and invocation policy for Codex
     └── evals/
-        ├── 01-…/ to 08-…/              one case each: prompt.md and graders/
+        ├── 01-…/ to 10-…/              one case each: prompt.md and graders/
         ├── README.md                   both runners, grading rules
         └── run_evals.py                API runner, --self-test
 
@@ -229,7 +237,7 @@ A file can waive checks it discusses rather than commits:
 
 and a single line can waive everything with a trailing `lint-ignore`. For whole
 files that are documentation about prompting rather than prompts, use `--docs`,
-which disables the eight checks that fire on merely naming a pattern. The skill's
+which disables the ten checks that fire on merely naming a pattern. The skill's
 own reference files are linted that way; `SKILL.md` and the slash command are
 linted normally, because they are instructions.
 
@@ -258,8 +266,8 @@ by design.
 
 ## Running the evals
 
-`prompt-engineer/evals/` holds eight cases in the format `claude plugin eval`
-reads: six where the skill should fire and two where it must not. That runner
+`prompt-engineer/evals/` holds ten cases in the format `claude plugin eval`
+reads: eight where the skill should fire and two where it must not. That runner
 loads the skill the way a session does, so it tests triggering as well as
 output, and it runs every case with the skill and again without it:
 
@@ -298,8 +306,8 @@ For a platform with no skill mechanism, flatten it into one system prompt:
     python scripts/build_system_prompt.py --provider openai -o system-prompt.md
     python scripts/build_system_prompt.py --core -o system-prompt.md
 
-The full build is roughly 17,800 tokens and the core alone roughly 4,400,
-measured on the current tree; both grow as the skill does, so regenerate rather
+The full build is roughly 21,100 tokens and the core alone roughly 4,500,
+estimated for the current tree; both grow as the skill does, so regenerate rather
 than trusting these numbers. The `--provider` flag drops reference *sections*
 tagged for a different vendor. It does not rewrite `SKILL.md`, which carries no
 section tags, so a few provider-scoped statements survive it, notably the

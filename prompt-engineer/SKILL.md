@@ -163,7 +163,9 @@ check a category.
 
 For the class-specific rules, read `references/model-classes.md`. For agentic and
 multi-context-window prompts, read `references/agentic-prompts.md`. For API and
-harness delivery, read `references/delivery-mechanics.md`. When the task is your
+harness delivery, read `references/delivery-mechanics.md`. When a current Claude
+model shows a specific unwanted behaviour, check `references/tested-lines.md`
+for a line the vendor has measured before writing your own. When the task is your
 own work or a subagent brief rather than a prompt for someone else, read
 `references/self-and-subagents.md`.
 
@@ -215,19 +217,20 @@ Remove these on sight, including when revising someone else's prompt:
   as a reasoning-extraction request, while a short explanation of the answer
   is still fine. Conversely, missing chain-of-thought guidance on
   non-reasoning models for complex tasks
-- On Claude, lines meant to cut thinking ("don't think", "don't overthink"),
-  and "think carefully" boilerplate in chat system prompts. Lowering the effort
-  setting cuts thinking more reliably than any prompt line, "don't think" rules
-  can leak internal tags into the output, and on Opus 5.5 removing "think
-  carefully" made replies start sooner with no clear loss. Targeted lines are a
-  different matter: "Think the problem through before you answer" measurably
-  helps Sonnet 5.5 on reasoning tasks with structured output, and Google says a
-  plain "think very hard" can help Gemini. Keep a thinking line only where an
-  eval shows it earns its place
+- On Claude, untested lines meant to steer thinking: "don't think", "don't
+  overthink", and "think carefully" boilerplate in chat system prompts. Lower
+  the effort setting first. Whether a line does anything beyond that depends on
+  the model: on Fable 5.2 "answer directly" does not stop thinking at `medium`
+  and above, while on Sonnet 5.6 Anthropic publishes a minimal-thinking text
+  that more than halves it, at some cost in accuracy. Lines asking for more are
+  just as specific: one helps Sonnet 5.5 on reasoning tasks with structured
+  output, and Google says "think very hard" can help Gemini. Keep a thinking
+  line only where an eval on the target shows it earns its place; the tested
+  ones are in `references/tested-lines.md`
 - Forcing a tool call (`tool_choice` set to `any` or to a named tool) without
-  checking that the target accepts it. Claude Sonnet 5.5 rejects it with a 400
-  and Opus 5.5 reportedly does too, while Anthropic documents it as a fix on
-  Haiku 5.5. Where it is rejected, keep `tool_choice` at `auto`, use strict
+  checking that the target accepts it. Claude Fable 5.1 and 5.2, Opus 5.6, and
+  Sonnet 5.5 and 5.6 reject it with a 400, while Anthropic documents it as a
+  fix on Haiku 5.5. Where it is rejected, keep `tool_choice` at `auto`, use strict
   tool use for the shape, and say in the prompt when the tool applies
 - Prefill-based tricks. On Claude these are unsupported from 4.6 onward and
   return a 400; other providers differ, so check before ruling it out elsewhere
@@ -249,9 +252,10 @@ Remove these on sight, including when revising someone else's prompt:
   recommend, and drop the rest.
 - Model versions hardcoded into reusable templates without a date
 - An unpinned effort setting on a model that exposes one
-- Sampling parameters carried over from older setups. Current OpenAI reasoning
-  models want `temperature` and `top_p` removed, and current Gemini models
-  ignore them; see `references/delivery-mechanics.md`
+- Sampling parameters carried over from older setups. Claude Opus 5.6 and
+  Sonnet 5.6 can reject `temperature`, `top_p` and `top_k` with a 400 even at
+  the default value, current OpenAI reasoning models want them removed, and
+  current Gemini models ignore them; see `references/delivery-mechanics.md`
 - Prompt edits proposed before a baseline exists, or several changes bundled into
   one measurement
 
@@ -261,7 +265,8 @@ Optional tooling, Python standard library and bash only, nothing to install.
 
 `scripts/lint_prompt.py <file>` checks a prompt against the mechanically
 detectable anti-patterns above: reasoning-reproduction instructions, lines that
-try to dial thinking, forced tool calls, prefill patterns, prompt-text JSON
+try to dial thinking, forced tool calls, thinking switches and sampling
+parameters that current models reject, prefill patterns, prompt-text JSON
 enforcement, roles asserting seniority or experience, vague quality words,
 undated model names, prohibition-heavy phrasing, and a sentinel value that is
 permitted in one line and called an error in another. Run it
@@ -278,7 +283,7 @@ blocks in documentation are quoted examples of the patterns being explained.
 `--scan-code` and `--skip-code` override either default.
 
 Pass `--docs` when the file is documentation *about* prompting rather than a
-prompt: eight of the checks fire on merely naming a pattern, and linting prose
+prompt: ten of the checks fire on merely naming a pattern, and linting prose
 about an anti-pattern as if it were one is a category error. Do not reach for it
 to quiet a real finding; it disables those checks wholesale. The model-name
 check stays live in both modes, because documentation is the first thing to go
@@ -298,7 +303,9 @@ says so rather than pretending to run them.
 `scripts/build_system_prompt.py` flattens this skill into a single system prompt
 for platforms that genuinely have no skill mechanism. ChatGPT and Codex are not
 among them: they read the same agent-skills format, with the same progressive
-disclosure, so the skill directory works there unchanged. Reach for the
+disclosure, so the skill directory works there unchanged, with one difference
+in triggering: Codex CLI may show the model only a skill's name, see
+`references/artifact-routing.md`. Reach for the
 flattener for plain chat interfaces, Gemini, local models, and any client that
 cannot load skills. `--provider openai` drops the reference sections tagged for
 other providers. It does not rewrite this file, so the provider-specific statements here,

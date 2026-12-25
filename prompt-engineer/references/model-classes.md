@@ -30,9 +30,13 @@ than assume it.
 
 Where a model has an effort setting, that setting is the dependable dial for
 how much it thinks. Prompt lines are a secondary lever, and their direction
-matters. Lines meant to cut thinking do not cut it reliably, and Anthropic's
-guidance for its current models (as of October 2026) is to remove them and
-lower the setting. Lines that ask for more are model- and task-specific: a
+matters. Lines meant to cut thinking are model-specific, so lower the setting
+first and test a line only after that. As of December 2026, Anthropic reports
+that "answer directly without deliberating" does not stop Claude Fable 5.2 from
+thinking at `medium` and above, and publishes a minimal-thinking text for Sonnet
+5.6 that cut thinking tokens by more than half, with accuracy losses on long
+logic problems and strict formatting. A line that works on one model of a
+vendor is no evidence for its sibling. Lines that ask for more are model- and task-specific: a
 targeted "think the problem through before you answer" measurably helps one of
 Anthropic's current models on reasoning tasks with structured output, generic
 "think carefully" boilerplate in a chat system prompt only added latency on

@@ -312,9 +312,9 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="claude-sonnet-5-5",
+    ap.add_argument("--model", default="claude-sonnet-5-6",
                     help="model that produces the responses")
-    ap.add_argument("--grader", default="claude-opus-5-5",
+    ap.add_argument("--grader", default="claude-opus-5-6",
                     help="model that grades them; keep it different from --model, "
                          "because a model grading its own output is measuring itself")
     ap.add_argument("--effort", choices=EFFORTS, default="high",

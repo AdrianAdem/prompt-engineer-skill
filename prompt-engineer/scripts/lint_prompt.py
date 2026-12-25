@@ -38,20 +38,42 @@ CHECKS = [
      # Only instructions aimed at the model: sentence-initial, or after "you".
      r"(?i)((?:^|[.!?:]\s+|\byou (?:should |must |need to )?)"
      r"think (very |really )?(carefully|hard|harder|deeply|longer)\b|"
-     r"\b(don't|do not|never|no need to) (over)?think\b)",
-     "A line that tries to set how much the model thinks. On current Claude "
-     "models, lowering the effort setting cuts thinking more reliably than any "
-     "prompt line, 'don't think' rules can leak internal tags into the output, "
-     "and 'think carefully' boilerplate in a chat prompt added latency on Opus "
-     "5.5 without a gain. Targeted lines can help ('Think the problem through "
-     "before you answer' on Sonnet 5.5 with structured output; 'think very hard' "
-     "on Gemini), so keep one only where an eval shows it earns its place.", {"1"}),
+     r"\b(don't|do not|never|no need to) (over)?think\b|"
+     r"\buse (absolutely )?(minimal|as little) thinking\b|"
+     r"\banswer directly without (deliberating|thinking)\b)",
+     "A line that tries to set how much the model thinks. Lower the effort "
+     "setting first; what a line adds depends on the model (as of December "
+     "2026). Anthropic's minimal-thinking text works on Sonnet 5.6 at some cost "
+     "in accuracy, 'answer directly' does not stop Fable 5.2 thinking at medium "
+     "and above, 'don't think' rules can leak internal tags into the output, and "
+     "'think carefully' added latency on Opus 5.5 without a gain. Keep a line "
+     "only where an eval on the target shows it earns its place.", {"1"}),
+
+    ("thinking-switch", "warn",
+     r"(?i)(\bbudget_tokens\b|"
+     r"\bthinking[\"'`]?\s*[:=]\s*\{\s*[\"'`]?type[\"'`]?\s*[:=]\s*[\"'`]?"
+     r"(disabled|between_tools|enabled)\b)",
+     "Sets thinking through a switch or budget that current Claude models "
+     "reject. As of December 2026, budget_tokens returns a 400 from Claude 4.7 "
+     "on; 'disabled' and 'between_tools' return a 400 on Opus 5.6 and Sonnet "
+     "5.6. Haiku 5.5 still accepts 'disabled' and Sonnet 5.5 'between_tools'. "
+     "Check the target, and prefer adaptive thinking with a pinned effort level.",
+     None),
+
+    ("sampling-params", "warn",
+     r"(?i)\b(temperature|top_p|top_k)\b[\"'`]?\s*[:=]\s*\d+(\.\d+)?"
+     r"(?![\d.]*\s*(°|degrees|celsius|fahrenheit|[CFK]\b))",
+     "Sets a sampling parameter. As of December 2026, Claude Opus 5.6 and Sonnet "
+     "5.6 can return a 400 for it even at the default value, OpenAI's guide for "
+     "GPT-6.2 says to remove temperature and top_p, and Gemini 3.6 and later "
+     "ignore all three. Keep it only for a target that documents it.", None),
 
     ("forced-tool-choice", "warn",
      r"(?i)tool_choice[\"'`\s:={]*(type[\"'`\s:=]*)?[\"'`]?(any|tool)\b|"
      r"tool_choice\W{0,3}\s*(set )?to\s+\W?(any|a named tool)\b",
-     "Forces a tool call. Claude Sonnet 5.5 rejects tool_choice 'any' or a named "
-     "tool with a 400 (as of October 2026; reported for Opus 5.5 too), while "
+     "Forces a tool call. Claude Fable 5.1 and 5.2, Opus 5.6, and Sonnet 5.5 and "
+     "5.6 reject tool_choice 'any' or a named tool with a 400 (as of December "
+     "2026; reported for Opus 5.5 too), while "
      "Anthropic documents forcing as a fix on Haiku 5.5. Check the target. Where "
      "it is rejected, keep 'auto', use strict tool use for the shape, and say in "
      "the prompt when the tool applies. Other providers differ.", None),
@@ -150,7 +172,8 @@ CHECK_ID_RE = re.compile(r"[a-z][a-z0-9-]*[a-z0-9]", re.I)
 # were the anti-pattern is a category error.
 DOC_EXEMPT = {"prefill", "reasoning-reproduction", "sentinel-conflict",
               "no-placeholders", "prompt-text-json", "filler-role",
-              "thinking-control", "forced-tool-choice"}
+              "thinking-control", "forced-tool-choice", "thinking-switch",
+              "sampling-params"}
 
 # "undated-model" stays live even in docs mode: its whole point is the staleness
 # reminder, and reference documentation is the first thing to go stale. Instead

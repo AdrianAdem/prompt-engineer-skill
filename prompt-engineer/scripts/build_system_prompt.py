@@ -23,6 +23,7 @@ ORDER = [
     "artifact-routing.md",
     "model-classes.md",
     "delivery-mechanics.md",
+    "tested-lines.md",
     "agentic-prompts.md",
     "examples.md",
     "self-and-subagents.md",

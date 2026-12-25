@@ -65,6 +65,12 @@ State each of these rules once. OpenAI reports that repeated approval lines
 expected actions, and its guide for GPT-6 Astra recommends the same order as the
 third rule: concrete, reviewable work first, approval last.
 
+Name the actions that need approval narrowly. In Anthropic's testing of Claude
+Fable 5.2 (as of December 2026), listing "sending messages to people outside this
+conversation" as an approval step made the model hold back about half of its
+routine requests to colleagues. When an approval must always hold, enforce it in
+the application as well; a prompt line is not a guarantee.
+
 **Tool-call batching.** "Run independent reads and searches together in one
 round trip. Keep anything with a dependency, a mutation, or an approval
 sequential." Without this an agent serialises twenty file reads that could have
@@ -100,7 +106,9 @@ attention.
 
 Anthropic's Fable 5.1 guide publishes a longer version of this block and the
 next one, and notes that the opening sentence, telling the model the user is not
-watching, carries much of the effect. Keep it as written.
+watching, carries much of the effect. Keep it as written. For Fable 5.2 and Opus 5.6 there are newer
+measured texts, against early stopping and against needless check-ins, in
+`tested-lines.md`.
 
 **Early stopping**, when the model announces an action instead of taking it, or
 pauses for permission it already has:
@@ -151,6 +159,13 @@ open, and to state decisions, constraints and preferences, and details that are
 hard to reconstruct such as names, numbers and wording, exactly. The user's
 words stay close to their own; the model's own reasoning is condensed to what
 it concluded.
+
+For a coding agent, tell the summary to keep every file path verbatim. In
+Anthropic's testing of Sonnet 5.6 that raised recall of paths from just under 80
+percent to nearly all. Leave room for it, too: Opus 5.6 often returned no summary
+at a `max_tokens` of 4,096, so set at least 16,000, or 64,000 at `xhigh` and
+`max`. Summaries can repeat confidential parts of the system prompt, so do not
+show them to end users.
 
 **Context budget anxiety**, when the model truncates its work or proposes a fresh
 session as the window fills. In a harness that compacts or persists state, say so
